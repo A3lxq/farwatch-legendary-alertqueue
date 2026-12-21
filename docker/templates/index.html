@@ -1,0 +1,50 @@
+<!doctype html>
+<html>
+<head><title>Northbeacon SOC -- Alert Queue</title></head>
+<body>
+<h1>Northbeacon Security Operations -- Alert Queue Triage</h1>
+<p>Playbook (also at <a href="/playbook">/playbook</a>):</p>
+<pre>{{ playbook }}</pre>
+<p>For each group below, GET <code>/group/&lt;n&gt;</code> for its 5
+alerts, then POST <code>alert0</code>..<code>alert4</code> (each "TP"
+or "FP") to <code>/classify/&lt;n&gt;</code>. All 5 must be correct to
+get that group's flag.</p>
+
+<div id="groups"></div>
+
+<script>
+const questions = {{ questions | tojson }};
+const container = document.getElementById("groups");
+for (const [n, text] of Object.entries(questions)) {
+  const div = document.createElement("div");
+  div.innerHTML = `
+    <p><b>Group ${n}.</b> ${text}</p>
+    <button type="button" onclick="loadGroup(${n})">Load group</button>
+    <pre id="group-${n}"></pre>
+    ${[0,1,2,3,4].map(i => `alert${i}: <input size=4 id="g${n}-a${i}">`).join(' ')}
+    <button type="button" onclick="submitGroup(${n})">Submit</button>
+    <span id="result-${n}"></span>
+    <hr>
+  `;
+  container.appendChild(div);
+}
+
+async function loadGroup(n) {
+  const resp = await fetch(`/group/${n}`);
+  const data = await resp.json();
+  document.getElementById(`group-${n}`).textContent = JSON.stringify(data.alerts, null, 2);
+}
+
+async function submitGroup(n) {
+  const body = new URLSearchParams();
+  for (let i = 0; i < 5; i++) {
+    body.append(`alert${i}`, document.getElementById(`g${n}-a${i}`).value);
+  }
+  const resp = await fetch(`/classify/${n}`, { method: "POST", body });
+  const data = await resp.json();
+  const span = document.getElementById(`result-${n}`);
+  span.textContent = data.correct ? ` Correct -- flag: ${data.flag}` : ` Not yet: ${data.detail}`;
+}
+</script>
+</body>
+</html>
