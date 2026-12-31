@@ -54,8 +54,14 @@ def classify(n):
         submitted.append(v == "TP")
     if submitted == list(truth):
         return jsonify({"correct": True, "flag": flag(n)})
-    correct_count = sum(1 for a, b in zip(submitted, truth) if a == b)
-    return jsonify({"correct": False, "detail": f"{correct_count}/5 correct"})
+    # Deliberately no per-alert or count-of-correct feedback here: with
+    # only 5 booleans per group, "X/5 correct" is a scoring oracle --
+    # flip one alert at a time and watch the count move, and every
+    # label is recoverable in a handful of requests with zero playbook
+    # reasoning at all. The playbook alone is always enough to get 5/5
+    # on a correct first attempt, so no hint is needed to make this
+    # solvable.
+    return jsonify({"correct": False, "detail": "not all correct -- recheck against the playbook"})
 
 
 if __name__ == "__main__":
